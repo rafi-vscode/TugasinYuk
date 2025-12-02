@@ -1,85 +1,111 @@
 <template>
   <div>
-    <h1 class="text-3xl font-bold text-blue-600">
-      Dashboard TugasinYuk
-    </h1>
-    <p class="mt-4" v-if="user">
-      Selamat datang kembali, <span class="font-semibold">{{ user.name }}</span>!
-    </p>
-
-    <div class="mt-8 p-6 bg-white rounded-lg shadow-md">
-      <h2 class="text-2xl font-semibold mb-4">📝 Tugas Pribadi Saya</h2>
-
-      <form @submit.prevent="handleAddTask" class="flex gap-2 mb-4">
-        <input 
-          v-model="newTaskTitle"
-          type="text" 
-          placeholder="Tulis tugas baru..." 
-          class="flex-grow px-3 py-2 border rounded"
-        />
-        <button 
-          type="submit" 
-          class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-        >
-          Tambah
-        </button>
-      </form>
-
-      <p v-if="loading">Memuat tugas...</p>
-      <ul v-else-if="tasks.length > 0" class="space-y-3">
-        <li 
-          v-for="task in tasks" 
-          :key="task.id" 
-          class="flex items-center justify-between p-3 bg-gray-50 rounded"
-        >
-          <div class="flex items-center">
-            <input 
-              type="checkbox" 
-              :checked="task.is_completed"
-              @change="() => toggleTask(task)"
-              class="h-5 w-5 mr-3 text-blue-600"
-            />
-            <span :class="{ 'line-through text-gray-400': task.is_completed }">
-              {{ task.title }}
-            </span>
-          </div>
-          <button 
-            @click="() => deleteTask(task.id)"
-            class="px-2 py-1 text-red-500 hover:text-red-700 text-sm"
-          >
-            Hapus
-          </button>
-        </li>
-      </ul>
-      <p v-else class="text-gray-500">Anda belum memiliki tugas pribadi.</p>
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <h1 class="text-3xl font-bold text-blue-600">Dashboard</h1>
+        <p class="mt-1 text-gray-600" v-if="user">
+          Halo, <span class="font-semibold">{{ user.name }}</span>!
+        </p>
+      </div>
     </div>
 
-    <div class="mt-8 p-6 bg-white rounded-lg shadow-md">
-      <h2 class="text-2xl font-semibold mb-4">📚 Kelas Saya</h2>
-      <p class="text-gray-500">(Fitur daftar kelas/room akan muncul di sini)</p>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+      
+      <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
+        <h2 class="text-xl font-bold mb-2 text-gray-800">🔑 Gabung Kelas</h2>
+        <p class="text-sm text-gray-500 mb-4">Masukkan kode unik dari teman/dosen.</p>
+        
+        <form @submit.prevent="handleJoinRoom" class="flex gap-2">
+          <input 
+            v-model="joinCode"
+            type="text" 
+            placeholder="Contoh: aX9kL2" 
+            class="flex-grow px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-300"
+            required
+          />
+          <button 
+            type="submit" 
+            :disabled="isLoading"
+            class="px-4 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:bg-gray-400"
+          >
+            {{ isLoading ? '...' : 'Gabung' }}
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
+        <h2 class="text-xl font-bold mb-2 text-gray-800">🏫 Buat Kelas Baru</h2>
+        <p class="text-sm text-gray-500 mb-4">Buat ruang belajar untuk kelompokmu.</p>
+        
+        <form @submit.prevent="handleCreateRoom" class="flex gap-2">
+          <input 
+            v-model="newRoomName"
+            type="text" 
+            placeholder="Nama Kelas (Misal: PBO A)" 
+            class="flex-grow px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-green-300"
+            required
+          />
+          <button 
+            type="submit" 
+            :disabled="isLoading"
+            class="px-4 py-2 bg-green-600 text-white font-semibold rounded-lg hover:bg-green-700 disabled:bg-gray-400"
+          >
+            {{ isLoading ? '...' : 'Buat' }}
+          </button>
+        </form>
+      </div>
+
+    </div>
+
+    <div class="mt-8">
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">📚 Kelas Saya</h2>
+      
+      <div v-if="rooms.length === 0" class="bg-white p-8 rounded-lg shadow-sm text-center border border-dashed border-gray-300">
+        <p class="text-gray-500 mb-2">Anda belum mengikuti kelas apapun.</p>
+        <p class="text-sm text-gray-400">Silakan buat atau gabung kelas di atas.</p>
+      </div>
+
+      <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div 
+          v-for="room in rooms" 
+          :key="room.id"
+          class="bg-white p-6 rounded-lg shadow hover:shadow-lg transition cursor-pointer border border-gray-100"
+        >
+          <div class="flex justify-between items-start mb-4">
+            <h3 class="text-lg font-bold text-gray-800 truncate">{{ room.name }}</h3>
+            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
+              {{ room.owner_id === user.id ? 'Pemilik' : 'Member' }}
+            </span>
+          </div>
+          
+          <div class="text-sm text-gray-500 mb-4">
+            <p>Kode: <span class="font-mono bg-gray-100 px-1 rounded">{{ room.invite_code }}</span></p>
+          </div>
+
+          <button class="w-full mt-2 px-4 py-2 border border-blue-600 text-blue-600 rounded hover:bg-blue-50">
+            Masuk Kelas →
+          </button>
+        </div>
+      </div>
     </div>
 
   </div>
 </template>
 
 <script setup>
-// --- "View" ini hanya perlu 2 baris logika ---
+import { useRoomsController } from '~/composables/useRoomsController';
 
-// 1. Ambil "Controller"
-import { usePersonalTasksController } from '~/composables/usePersonalTasksController';
-
-// 2. Ambil semua state & fungsi yang diperlukan
+// 1. Ambil Controller
 const { 
-  tasks, 
-  loading, 
-  newTaskTitle, 
-  handleAddTask, 
-  toggleTask, 
-  deleteTask 
-} = usePersonalTasksController();
+  rooms, 
+  joinCode, 
+  newRoomName,
+  isLoading, 
+  handleJoinRoom, 
+  handleCreateRoom 
+} = useRoomsController();
 
-
-// --- Logika otentikasi (wajib ada) ---
+// 2. Auth Logic
 const { user } = useAuth();
 definePageMeta({
   middleware: 'auth'

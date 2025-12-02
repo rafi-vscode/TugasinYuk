@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\PersonalTaskController;
 use App\Http\Controllers\Api\AuthController; 
+use App\Http\Controllers\Api\RoomController;
 
 /*
 |--------------------------------------------------------------------------
@@ -42,4 +43,15 @@ Route::middleware('auth:sanctum')->group(function () {
     
     // DELETE /api/personal-tasks/{task} -> Panggil fungsi destroy()
     Route::delete('/personal-tasks/{task}', [PersonalTaskController::class, 'destroy']);
+
+    // --- RUTE UNTUK KELAS (ROOM) ---
+    
+    // 1. Lihat daftar kelas
+    Route::get('/rooms', [RoomController::class, 'index']);
+    
+    // 2. Buat kelas baru
+    Route::post('/rooms', [RoomController::class, 'store']);
+    
+    // 3. Gabung kelas pakai kode
+    Route::post('/rooms/join', [RoomController::class, 'join']);    
 });
