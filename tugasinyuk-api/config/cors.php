@@ -10,7 +10,13 @@ return [
     | Cukup 'api/*' karena semua rute kita ada di bawah /api
     |
     */
-    'paths' => ['api/*'],
+    'paths' => [
+    'api/*',
+    'login',
+    'logout',
+    'register',
+    'sanctum/csrf-cookie'
+    ],
 
     'allowed_methods' => ['*'],
 
@@ -23,9 +29,7 @@ return [
     | Ini mengizinkan frontend Nuxt Anda.
     |
     */
-    'allowed_origins' => [
-        env('FRONTEND_URL', 'http://localhost:3000')
-    ],
+    'allowed_origins' => ['http://localhost:3000'],
 
     'allowed_origins_patterns' => [],
 

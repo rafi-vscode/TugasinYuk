@@ -75,7 +75,6 @@ const { form, errorMessage, handleRegister } = useRegisterForm();
 
 // 3. Konfigurasi halaman
 definePageMeta({
-  layout: 'guest',
-  middleware: 'guest' // Tambahkan middleware 'guest'
+  layout: 'default'
 });
 </script>

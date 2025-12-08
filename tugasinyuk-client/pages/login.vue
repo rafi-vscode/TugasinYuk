@@ -13,31 +13,45 @@
         <input v-model="form.password" type="password" id="password" class="w-full px-3 py-2 border rounded" required />
       </div>
 
-      <button type="submit" class="w-full px-4 py-2 text-white bg-blue-600 rounded hover:bg-blue-700">
-        Login
+      <button type="submit" :disabled="isLoading" class="w-full px-4 py-2 text-white bg-blue-600 rounded hover:bg-blue-700 disabled:bg-gray-400">
+        {{ isLoading ? 'Loading...' : 'Login' }}
       </button>
 
-      <p class="mt-4 text-center">
-        Belum punya akun? 
-        <NuxtLink to="/register" class="text-blue-600 hover:underline">Daftar di sini</NuxtLink>
-      </p>
-
-      <p v-if="errorMessage" class="mt-4 text-red-500">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="mt-4 text-center text-red-500 text-sm">{{ errorMessage }}</p>
     </form>
   </div>
 </template>
 
-<script setup>
-// Impor "Controller" kita
-import { useLoginForm } from '~/composables/useLoginForm';
+<script setup lang="ts">
+// Import otomatis (tidak perlu import manual)
+const { login } = useSanctumAuth();
+// PERBAIKAN 1: Jangan pakai kurung kurawal { } untuk user
+const user = useSanctumUser(); 
 
-// "View" ini hanya perlu memanggil "Controller"
-// dan mengambil state + fungsi yang ia butuhkan.
-const { form, errorMessage, handleLogin } = useLoginForm();
-
-// Konfigurasi halaman tetap di sini
-definePageMeta({
-  layout: 'guest',
-  middleware: 'guest'
+const form = ref({
+  email: '',
+  password: '',
 });
+
+// PERBAIKAN 2: Samakan nama variabel dengan template (errorMessage)
+const errorMessage = ref('');
+const isLoading = ref(false);
+
+const handleLogin = async () => {
+  isLoading.value = true;
+  errorMessage.value = ''; // Reset error
+  
+  try {
+    // Modul otomatis handle CSRF & Login
+    await login(form.value);
+    // Redirect ke /app otomatis terjadi jika sukses (settingan nuxt.config)
+    
+  } catch (e: any) {
+    console.error(e);
+    // Tangkap pesan error dari Laravel jika ada
+    errorMessage.value = e.response?._data?.message || "Login Gagal / Error 419";
+  } finally {
+    isLoading.value = false;
+  }
+};
 </script>

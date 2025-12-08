@@ -4,87 +4,66 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Models\Room; // Pastikan Model Room dipanggil
-use Illuminate\Support\Str; // Untuk membuat kode acak
+use App\Models\Room;
+use App\Models\Workspace;
+use Illuminate\Support\Str;
 
 class RoomController extends Controller
 {
-    /**
-     * 1. BUAT KELAS BARU
-     */
-    public function store(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-        ]);
+    // 1. LIHAT DAFTAR RUANG SAYA
+public function index(Request $request)
+{
+    $rooms = $request->user()->rooms()
+        ->withPivot('role')
+        ->with('owner:id,name') // tampilkan nama owner
+        ->orderBy('created_at', 'desc')
+        ->get();
 
-        // Kita butuh Workspace ID. 
-        // Untuk tahap awal ini, kita buat logic sederhana:
-        // Kita cari workspace pertama milik user, kalau belum ada kita buatkan otomatis.
-        $workspace = $request->user()->workspaces()->firstOrCreate([
-            'name' => 'Ruang Belajar Saya'
-        ]);
+    return response()->json($rooms);
+}
 
-        // Buat Room Baru
-        $room = Room::create([
-            'workspace_id' => $workspace->id,
-            'owner_id' => $request->user()->id,
-            'name' => $request->name,
-            'invite_code' => Str::random(6), // Kode unik 6 karakter (misal: aX9kL2)
-        ]);
+public function store(Request $request)
+{
+    $request->validate(['name' => 'required|string|max:255']);
 
-        // Masukkan si pembuat sebagai 'owner' di tabel anggota
-        $room->members()->attach($request->user()->id, ['role' => 'owner']);
+    $workspace = $request->user()->workspaces()->firstOrCreate([
+        'name' => 'Ruang Belajar Saya'
+    ]);
 
-        return response()->json([
-            'message' => 'Kelas berhasil dibuat!',
-            'room' => $room
-        ], 201);
+    do {
+        $code = Str::upper(Str::random(6));
+    } while (Room::where('invite_code', $code)->exists());
+
+    $room = Room::create([
+        'workspace_id' => $workspace->id,
+        'owner_id' => $request->user()->id,
+        'name'       => $request->name,
+        'invite_code' => $code,
+    ]);
+
+    $room->members()->attach($request->user()->id, ['role' => 'owner']);
+
+    return response()->json($room->load('owner:id,name'), 201);
+}
+
+public function join(Request $request)
+{
+    $request->validate(['code' => 'required|string']);
+
+    $room = Room::where('invite_code', $request->code)->first();
+
+    if (!$room) return response()->json(['message' => 'Kode tidak ditemukan.'], 404);
+
+    if ($room->members()->where('user_id', $request->user()->id)->exists()) {
+        return response()->json(['message' => 'Sudah bergabung.'], 409);
     }
 
-    /**
-     * 2. GABUNG KELAS (Pakai Kode)
-     */
-    public function join(Request $request)
-    {
-        $request->validate([
-            'code' => 'required|string',
-        ]);
+    $room->members()->attach($request->user()->id, ['role' => 'member']);
 
-        // Cari Room yang punya kode invite tersebut
-        $room = Room::where('invite_code', $request->code)->first();
+    return response()->json([
+        'message' => 'Berhasil bergabung!',
+        'room' => $room->load('owner:id,name')->load(['members:id,name'])
+    ]);
+}
 
-        // Cek 1: Apakah kelasnya ada?
-        if (!$room) {
-            return response()->json(['message' => 'Kode kelas tidak ditemukan.'], 404);
-        }
-
-        // Cek 2: Apakah user SUDAH bergabung sebelumnya?
-        $isMember = $room->members()
-                         ->where('user_id', $request->user()->id)
-                         ->exists();
-
-        if ($isMember) {
-            return response()->json(['message' => 'Anda sudah masuk di kelas ini.'], 409);
-        }
-
-        // Kalau aman, masukkan user sebagai 'member'
-        $room->members()->attach($request->user()->id, ['role' => 'member']);
-
-        return response()->json([
-            'message' => 'Berhasil bergabung ke kelas!',
-            'room' => $room
-        ]);
-    }
-
-    /**
-     * 3. LIHAT DAFTAR KELAS SAYA
-     */
-    public function index(Request $request)
-    {
-        // Ambil semua kelas di mana user terdaftar sebagai anggota
-        $rooms = $request->user()->rooms()->get();
-
-        return response()->json($rooms);
-    }
 }

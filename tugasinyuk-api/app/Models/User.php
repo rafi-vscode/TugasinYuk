@@ -2,10 +2,7 @@
 
 namespace App\Models;
 
-// 1. TAMBAHKAN BARIS INI
-use Laravel\Sanctum\HasApiTokens; 
-
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -15,8 +12,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-
-    // 2. TAMBAHKAN 'HasApiTokens' DI SINI
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
@@ -75,7 +70,7 @@ class User extends Authenticatable
     public function rooms(): BelongsToMany
     {
         return $this->belongsToMany(Room::class)
-                    ->withPivot('role') // Kita juga ingin mengambil data 'role'
+                    ->withPivot('role')
                     ->withTimestamps();
     }
 

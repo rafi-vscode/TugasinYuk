@@ -1,8 +1,13 @@
-// plugins/auth.ts
-export default defineNuxtPlugin(async (nuxtApp) => {
-  const { fetchUser } = useAuth()
+export default defineNuxtPlugin((nuxtApp) => {
+  nuxtApp.$fetch = (url, options = {}) => {
+    const token = process.client ? localStorage.getItem("token") : null;
 
-  // Ini akan mengambil token dari localStorage,
-  // mem-validasinya ke API, dan mengisi state 'user'
-  await fetchUser()
-})
+    options.headers = {
+      ...(options.headers || {}),
+      Authorization: token ? `Bearer ${token}` : '',
+      Accept: "application/json",
+    };
+
+    return $fetch(url, options);
+  };
+});

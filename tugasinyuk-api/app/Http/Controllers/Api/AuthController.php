@@ -7,12 +7,11 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+// 👇 INI YANG HILANG DAN WAJIB DITAMBAHKAN:
+use Illuminate\Support\Facades\Auth; 
 
 class AuthController extends Controller
 {
-    /**
-     * Registrasi User Baru
-     */
     public function register(Request $request)
     {
         $request->validate([
@@ -25,22 +24,16 @@ class AuthController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            // 'role' akan otomatis 'user' (sesuai default database)
+            'role' => 'user',
         ]);
 
-        // Buat token
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        // Kembalikan respons yang sesuai dengan Nuxt Anda
+        // Opsional: Bisa langsung login atau kembalikan user
         return response()->json([
+            'message' => 'Registrasi berhasil',
             'user' => $user,
-            'token' => $token,
         ], 201);
     }
 
-    /**
-     * Login User
-     */
     public function login(Request $request)
     {
         $request->validate([
@@ -48,32 +41,35 @@ class AuthController extends Controller
             'password' => 'required',
         ]);
 
-        $user = User::where('email', $request->email)->first();
-
-        if (! $user || ! Hash::check($request->password, $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['Email atau password salah.'],
-            ]);
+        // Karena 'use Illuminate\Support\Facades\Auth;' sudah ada di atas,
+        // baris ini sekarang AKAN BERHASIL (Tidak error lagi).
+        if (!Auth::attempt($request->only('email', 'password'))) {
+            return response()->json(['message' => 'Email atau password salah'], 401);
         }
 
-        // Hapus token lama, buat yang baru
-        $user->tokens()->delete();
-        $token = $user->createToken('auth_token')->plainTextToken;
+        $user = Auth::user();
 
-        // Kembalikan respons yang sesuai dengan Nuxt Anda
+        // Regenerasi Session ID (Wajib untuk SPA Cookie)
+        $request->session()->regenerate();
+
         return response()->json([
-            'user' => $user, // <-- Di sinilah 'role' ikut terkirim ke Nuxt
-            'token' => $token,
+            'message' => 'Login berhasil',
+            'user' => $user,
         ]);
     }
 
-    /**
-     * Logout User
-     */
     public function logout(Request $request)
     {
-        // Hapus token yang sedang dipakai
-        $request->user()->currentAccessToken()->delete();
+        // ❌ KODE LAMA (Hapus Token):
+        // $request->user()->currentAccessToken()->delete();
+
+        // ✅ KODE BARU (Hapus Session Cookie):
+        // Logout dari guard 'web'
+        Auth::guard('web')->logout();
+
+        // Hancurkan session dan regenerasi token CSRF
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return response()->json(['message' => 'Logout berhasil']);
     }

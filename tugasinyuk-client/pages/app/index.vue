@@ -12,14 +12,14 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
       
       <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-blue-500">
-        <h2 class="text-xl font-bold mb-2 text-gray-800">🔑 Gabung Kelas</h2>
-        <p class="text-sm text-gray-500 mb-4">Masukkan kode unik dari teman/dosen.</p>
+        <h2 class="text-xl font-bold mb-2 text-gray-800">🔑 Gabung Ruang</h2>
+        <p class="text-sm text-gray-500 mb-4">Masukkan kode unik ruang yang ingin kamu ikuti.</p>
         
         <form @submit.prevent="handleJoinRoom" class="flex gap-2">
           <input 
             v-model="joinCode"
             type="text" 
-            placeholder="Contoh: aX9kL2" 
+            placeholder="Kode Ruang (Contoh: aX9kL2)" 
             class="flex-grow px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-300"
             required
           />
@@ -34,14 +34,14 @@
       </div>
 
       <div class="bg-white p-6 rounded-lg shadow-md border-l-4 border-green-500">
-        <h2 class="text-xl font-bold mb-2 text-gray-800">🏫 Buat Kelas Baru</h2>
-        <p class="text-sm text-gray-500 mb-4">Buat ruang belajar untuk kelompokmu.</p>
+        <h2 class="text-xl font-bold mb-2 text-gray-800">🏫 Buat Ruang Baru</h2>
+        <p class="text-sm text-gray-500 mb-4">Buat ruang untuk projek atau kelasmu.</p>
         
         <form @submit.prevent="handleCreateRoom" class="flex gap-2">
           <input 
             v-model="newRoomName"
             type="text" 
-            placeholder="Nama Kelas (Misal: PBO A)" 
+            placeholder="Nama Ruang (Misal: PBO A)" 
             class="flex-grow px-4 py-2 border rounded-lg outline-none focus:ring-2 focus:ring-green-300"
             required
           />
@@ -58,11 +58,11 @@
     </div>
 
     <div class="mt-8">
-      <h2 class="text-2xl font-bold text-gray-800 mb-4">📚 Kelas Saya</h2>
+      <h2 class="text-2xl font-bold text-gray-800 mb-4">📚 Ruang Saya</h2>
       
       <div v-if="rooms.length === 0" class="bg-white p-8 rounded-lg shadow-sm text-center border border-dashed border-gray-300">
-        <p class="text-gray-500 mb-2">Anda belum mengikuti kelas apapun.</p>
-        <p class="text-sm text-gray-400">Silakan buat atau gabung kelas di atas.</p>
+        <p class="text-gray-500 mb-2">Anda belum mengikuti ruang apapun.</p>
+        <p class="text-sm text-gray-400">Silakan buat atau gabung ruang di atas.</p>
       </div>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -83,7 +83,7 @@
           </div>
 
           <button class="w-full mt-2 px-4 py-2 border border-blue-600 text-blue-600 rounded hover:bg-blue-50">
-            Masuk Kelas →
+            Masuk Ruang →
           </button>
         </div>
       </div>
@@ -92,10 +92,10 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useRoomsController } from '~/composables/useRoomsController';
 
-// 1. Ambil Controller
+// 1. Ambil Controller (Sekarang sudah aman karena file diatas sudah diperbaiki)
 const { 
   rooms, 
   joinCode, 
@@ -105,9 +105,11 @@ const {
   handleCreateRoom 
 } = useRoomsController();
 
-// 2. Auth Logic
-const { user } = useAuth();
-definePageMeta({
-  middleware: 'auth'
-});
+// 2. Auth Logic (VERSI BARU)
+// JANGAN pakai useAuth() lagi!
+const user = useSanctumUser(); 
+
+// 3. Middleware (HAPUS DEFINEPAGEMETA)
+// definePageMeta({ middleware: 'auth' }) <-- HAPUS BARIS INI
+// Modul otomatis sudah menjaga halaman ini.
 </script>
