@@ -12,36 +12,58 @@ class Task extends Model
     use HasFactory;
 
     /**
-     * Kolom-kolom yang boleh diisi secara massal (mass assignable).
+     * Kolom yang boleh diisi.
+     * Perhatikan: 'is_completed' SUDAH DIHAPUS karena status sekarang milik masing-masing user.
      */
     protected $fillable = [
-        'user_id',
         'room_id',
+        'creator_id', // Kita ubah user_id jadi creator_id biar jelas (Pembuat Soal)
         'title',
+
         'description',
-        'due_date',
-        'is_completed',
+        'deadline',
+        'material_url',  // Path file materi
+        'material_type', // Jenis file (pdf/video)
     ];
 
     /**
-     * Sebuah tugas PASTI dimiliki oleh satu User.
+     * Tugas ini milik Ruang mana?
      */
-    public function user()
-    {
-        return $this->belongsTo(User::class);
-    }
-
     public function room(): BelongsTo
     {
         return $this->belongsTo(Room::class);
     }
 
     /**
-     * Sebuah Tugas bisa diselesaikan oleh BANYAK User.
+     * Siapa PEMBUAT tugas ini? (Biasanya Admin/Ketua Kelas)
      */
-    public function completers(): BelongsToMany
+    public function creator(): BelongsTo
     {
-        return $this->belongsToMany(User::class, 'task_completions')
+        // Kita arahkan ke kolom 'creator_id' di tabel tasks
+        return $this->belongsTo(User::class, 'creator_id');
+    }
+
+    /**
+     * Siapa saja yang MENGERJAKAN tugas ini?
+     * Relasi Many-to-Many ke User lewat tabel pivot 'task_user'.
+     */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'task_user')
+                    ->withPivot('status') // <--- INI KUNCINYA (Ambil status todo/done)
                     ->withTimestamps();
+    }
+
+public function comments()
+    {
+        return $this->hasMany(TaskComment::class)->latest(); // Urutkan dari yang terbaru
+    }
+
+    /**
+     * Relasi ke Pengumpulan Tugas
+     */
+    public function submissions()
+    {
+        return $this->hasMany(TaskSubmission::class);
     }
 }

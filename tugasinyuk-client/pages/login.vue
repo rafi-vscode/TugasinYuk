@@ -17,38 +17,70 @@
         {{ isLoading ? 'Loading...' : 'Login' }}
       </button>
 
+      <p class="mt-4 text-center text-sm">
+        Belum punya akun? 
+        <NuxtLink to="/register" class="text-blue-600 hover:underline">Daftar di sini</NuxtLink>
+      </p>
+
       <p v-if="errorMessage" class="mt-4 text-center text-red-500 text-sm">{{ errorMessage }}</p>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
-// Import otomatis (tidak perlu import manual)
+// 1. Definisikan Interface User agar TypeScript tahu ada kolom 'role'
+interface User {
+  id: number;
+  name: string;
+  email: string;
+  role: string; // <-- Ini penting!
+}
+
 const { login } = useSanctumAuth();
-// PERBAIKAN 1: Jangan pakai kurung kurawal { } untuk user
-const user = useSanctumUser(); 
+const user = useSanctumUser<User>(); // Gunakan tipe data User
+const client = useSanctumClient(); // Diperlukan untuk CSRF Cookie
+
+definePageMeta({
+  layout: 'guest',
+  sanctum: {
+    guestOnly: true 
+  }
+});
 
 const form = ref({
   email: '',
   password: '',
 });
 
-// PERBAIKAN 2: Samakan nama variabel dengan template (errorMessage)
 const errorMessage = ref('');
 const isLoading = ref(false);
 
 const handleLogin = async () => {
   isLoading.value = true;
-  errorMessage.value = ''; // Reset error
+  errorMessage.value = '';
   
   try {
-    // Modul otomatis handle CSRF & Login
+    // 2. Minta Token CSRF Baru (Wajib untuk mencegah Error 419)
+    await client('/sanctum/csrf-cookie');
+
+    // 3. Proses Login
     await login(form.value);
-    // Redirect ke /app otomatis terjadi jika sukses (settingan nuxt.config)
     
+    // 4. LOGIKA REDIRECT BERDASARKAN ROLE
+    // Kita cek data user yang baru saja login (yang dikirim balik oleh AuthController)
+    if (user.value?.role === 'admin') {
+        // SKENARIO A: Jika ADMIN -> Lempar ke URL Laravel (Backend)
+        // Pastikan port 8000 atau sesuaikan dengan port Laravel kamu
+        console.log('User adalah Admin, redirect ke Laravel...');
+        window.location.href = 'http://localhost:8000/admin'; 
+    } else {
+        // SKENARIO B: Jika USER -> Masuk ke Dashboard Nuxt
+        console.log('User adalah Member, masuk ke Dashboard...');
+        return navigateTo('/app');
+    }
+
   } catch (e: any) {
     console.error(e);
-    // Tangkap pesan error dari Laravel jika ada
     errorMessage.value = e.response?._data?.message || "Login Gagal / Error 419";
   } finally {
     isLoading.value = false;

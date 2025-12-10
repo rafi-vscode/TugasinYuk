@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
+public function register(Request $request)
     {
         $request->validate([
             'name' => 'required|string|max:255',
@@ -23,11 +23,13 @@ class AuthController extends Controller
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            
+            // KITA ENKRIPSI MANUAL DI SINI AGAR JELAS
+            'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+            
             'role' => 'user',
         ]);
 
-        // Opsional: Bisa langsung login atau kembalikan user
         return response()->json([
             'message' => 'Registrasi berhasil',
             'user' => $user,

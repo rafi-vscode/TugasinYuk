@@ -1,5 +1,7 @@
 // nuxt.config.ts
 export default defineNuxtConfig({
+
+  ssr: false,
   modules: [
     '@nuxtjs/tailwindcss',
     'nuxt-auth-sanctum' // Aktifkan modulnya

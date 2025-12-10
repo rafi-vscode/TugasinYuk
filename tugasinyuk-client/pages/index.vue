@@ -1,5 +1,6 @@
 <template>
   <div>
+    <AppPreloader />
     <header class="fixed w-full bg-white shadow-sm z-10">
       <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
         <div class="text-2xl font-bold text-gray-800">
@@ -73,9 +74,13 @@
   </div>
 </template>
 
-<script setup>
-// Memberitahu Nuxt untuk menggunakan layout 'guest' yang kita buat
+<script setup lang="ts">
+// Memberitahu Nuxt untuk menggunakan layout 'guest'
+// DAN memberitahu Sanctum Module bahwa halaman ini harus dikecualikan dari penguncian
 definePageMeta({
-  layout: 'guest'
+  layout: 'guest',
+  sanctum: {
+    excluded: true // PENTING: Membuat halaman ini bisa diakses publik
+  }
 });
 </script>

@@ -16,20 +16,16 @@ class User extends Authenticatable
 
     /**
      * The attributes that are mass assignable.
-     *
-     * @var list<string>
      */
     protected $fillable = [
         'name',
         'email',
         'password',
-        'role',
+        'role', // <-- Pastikan ini ada untuk fitur Admin/User
     ];
 
     /**
      * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -38,24 +34,18 @@ class User extends Authenticatable
 
     /**
      * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
         ];
     }
 
-    public function workspaces(): HasMany
-    {
-        return $this->hasMany(Workspace::class);
-    }
+    // --- RELASI YANG BENAR (SESUAI DB BARU) ---
 
     /**
-     * Seorang User bisa memiliki BANYAK Tugas (Tasks).
+     * Tugas yang DIBUAT oleh user ini.
      */
     public function tasks(): HasMany
     {
@@ -63,24 +53,24 @@ class User extends Authenticatable
     }
 
     /**
-     * Seorang User bisa bergabung di BANYAK Kelas (Room),
-     * dan satu Kelas bisa memiliki BANYAK User.
-     * Ini adalah relasi Many-to-Many melalui tabel 'room_user'.
+     * Ruang yang DIIKUTI oleh user ini (sebagai Member).
+     * Pivot table: room_user
      */
     public function rooms(): BelongsToMany
     {
-        return $this->belongsToMany(Room::class)
-                    ->withPivot('role')
+        return $this->belongsToMany(Room::class, 'room_user', 'user_id', 'room_id')
                     ->withTimestamps();
+        // HAPUS ->withPivot('role'), karena tabel pivot kita sekarang polos.
     }
 
     /**
-     * Seorang User bisa menyelesaikan BANYAK Tugas.
-     * Ini adalah relasi Many-to-Many melalui tabel 'task_completions'.
+     * Ruang yang DIMILIKI oleh user ini (sebagai Owner).
      */
-    public function completedTasks(): BelongsToMany
+    public function ownedRooms(): HasMany
     {
-        return $this->belongsToMany(Task::class, 'task_completions')
-                    ->withTimestamps();
+        return $this->hasMany(Room::class, 'owner_id');
     }
+
+    // HAPUS function workspaces() -> Tabelnya sudah tidak ada.
+    // HAPUS function completedTasks() -> Tabel task_completions sudah tidak ada.
 }

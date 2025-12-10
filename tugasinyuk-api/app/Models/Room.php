@@ -12,24 +12,20 @@ class Room extends Model
 {
     use HasFactory;
 
-    // Kita tambahkan $fillable
+    // 1. Definisikan nama tabel agar aman
+    protected $table = 'rooms';
+
+    // 2. Sesuaikan fillable dengan Migrasi TERBARU kita
     protected $fillable = [
-        'workspace_id',
-        'owner_id',
         'name',
-        'invite_code',
+        'code',         // Dulu 'invite_code', sekarang 'code'
+        'description',  // Tambahan baru
+        'owner_id',
+        // 'workspace_id' SUDAH DIHAPUS, jangan dimasukkan lagi
     ];
 
     /**
-     * Sebuah Kelas (Room) PASTI ada di dalam satu Workspace.
-     */
-    public function workspace(): BelongsTo
-    {
-        return $this->belongsTo(Workspace::class);
-    }
-
-    /**
-     * Sebuah Kelas (Room) PASTI dimiliki oleh satu User (Owner).
+     * Relasi ke Pemilik Ruang (Owner)
      */
     public function owner(): BelongsTo
     {
@@ -37,7 +33,7 @@ class Room extends Model
     }
 
     /**
-     * Sebuah Kelas (Room) bisa memiliki BANYAK Tugas (Tasks).
+     * Relasi ke Tugas (Tasks)
      */
     public function tasks(): HasMany
     {
@@ -45,12 +41,15 @@ class Room extends Model
     }
 
     /**
-     * Sebuah Kelas (Room) bisa memiliki BANYAK Anggota (User).
+     * Relasi ke Anggota (Members)
+     * Pivot table: 'room_user'
      */
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)
-                    ->withPivot('role')
+        return $this->belongsToMany(User::class, 'room_user', 'room_id', 'user_id')
                     ->withTimestamps();
+        // Note: Saya menghapus ->withPivot('role') karena di migrasi tadi kita belum buat kolom role.
     }
+
+    // FUNGSI workspace() SUDAH TIDAK ADA (HAPUS SAJA)
 }
